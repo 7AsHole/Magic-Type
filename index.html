@@ -1467,7 +1467,72 @@ function settingsInput(k){
  else if(k==='5')toggleFull()
  else if(k==='6')backToCamp()
 }
+// Run records stay in this browser. Only numeric career totals leave it.
+let historyDB
+function runHistory(record){
+ if(!historyDB)historyDB=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('magic-type-history',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('runs',{keyPath:'id'})
+  req.onerror=()=>reject(req.error)
+  req.onsuccess=()=>resolve(req.result)
+ })
+ return historyDB.then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction('runs',record?'readwrite':'readonly'),store=tx.objectStore('runs')
+  if(record){
+   const old=store.get(record.id)
+   old.onsuccess=()=>{
+    if(!old.result||old.result.wave<=record.wave)store.put({...record,date:old.result?.date||Date.now()})
+   }
+  }
+  let stats={games:0,wins:0,bestWave:0,bestWpm:0,bestKills:0,kills:0,damage:0,difficulty:-1}
+  const cursor=store.openCursor()
+  cursor.onsuccess=()=>{
+   const item=cursor.result
+   if(!item)return
+   const r=item.value
+   stats.games++
+   if(r.win){stats.wins++;stats.difficulty=Math.max(stats.difficulty,r.diff)}
+   stats.bestWave=Math.max(stats.bestWave,r.wave)
+   stats.bestWpm=Math.max(stats.bestWpm,r.wpm)
+   stats.bestKills=Math.max(stats.bestKills,r.kills)
+   stats.kills+=r.kills;stats.damage+=r.damage
+   item.continue()
+  }
+  tx.oncomplete=()=>resolve(stats)
+  tx.onabort=()=>reject(tx.error)
+ }))
+}
+
+
+function canDecide(){return true}
+function winPanel(){
+ frame(114,90,348,144)
+ txt('VICTORY',288,108,gold,true,2)
+ txt('WAVE 15 CLEARED',288,139,aqua,true)
+ txt(totalDamage+' DMG   '+kills+' KILLS   '+wpm()+' WPM',288,157,paper,true)
+ if(!canDecide()){txt('WAITING FOR THE HOST',288,195,gold,true);return}
+ smallFrame(133,182,148,30,gold)
+ smallFrame(295,182,148,30,aqua)
+ txt('1  FINISH RUN',207,193,gold,true)
+ txt('2  ENDLESS',369,193,aqua,true)
+}
+function finishChoice(k){
+ if(k==='1'){campRun=null;reset();mode='camp';campList('main')}
+ if(k==='2')mode='reward'
+}
+function recordSolo(){
+ if(practice||restoreRun||devGod)return
+ if(mode!=='over'&&!(mode==='reward'&&wave>=15))return
+ const win=wave>15||mode==='reward'
+ if(wave===15&&win)mode='victory'
+ if(!globalThis.indexedDB)return
+ perks.runId??=crypto.randomUUID?.()||Date.now()+'-'+Math.random()
+ runHistory({id:perks.runId,hero,kind:'solo',diff:difficulty(),wave,kills,wpm:wpm(),damage:totalDamage,win}).catch(()=>console.warn('Run history unavailable'))
+}
+
+
 function key(k,raw=k){
+ if(mode==='victory'){finishChoice(k);return}
  if(mode==='camp'){campInput(k);return}
  if(k==='tab'){showStats=!showStats;return}
  if(mode==='pause'){settingsInput(k);return}
@@ -1535,6 +1600,7 @@ const menuCanvas=document.querySelector('#hud')
 function menuHit(e){
  const r=menuCanvas.getBoundingClientRect()
  const x=(e.clientX-r.left)*576/r.width,y=(e.clientY-r.top)*324/r.height
+ if(mode==='victory')return canDecide()&&y>=182&&y<=212?(x>=133&&x<=281?'1':x>=295&&x<=443?'2':''):''
  if(mode==='camp')return campHit(x,y)
  if(mode==='pause'){
   if(x>=302&&x<509&&y>=89&&y<89+24*6)return String(1+Math.floor((y-89)/24))
@@ -1693,7 +1759,7 @@ onkeydown=e=>{
  if(e.key==='F6'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)openDev();return}
  if(lab.open)return
  let k=e.key.toLowerCase()
- if(mode==='camp'||mode==='reward'||mode==='passive'||mode==='fuse'||mode==='practice'){
+ if(mode==='victory'||mode==='camp'||mode==='reward'||mode==='passive'||mode==='fuse'||mode==='practice'){
   if(/^(Digit|Numpad)[1-9]$/.test(e.code))k=e.code.slice(-1)
   if(e.code==='NumpadEnter')k='enter'
  }
@@ -2716,9 +2782,10 @@ function draw(){
   txt(boss.typed,x,219,aqua,false,2,true)
   box(x+12*boss.typed.length,236,10,2,missed?red:aqua)
  }
- if(['over','pause','reward','passive','fuse','practice','won'].includes(mode)){
+ if(['victory','over','pause','reward','passive','fuse','practice','won'].includes(mode)){
   box(0,0,576,324,'#090718ad')
-  if(mode==='practice')practiceMenu()
+  if(mode==='victory')winPanel()
+  else if(mode==='practice')practiceMenu()
   else if(mode==='won'){
    frame(139,110,298,101)
    txt('BOSS DEFEATED',288,127,gold,true,2)
@@ -2765,7 +2832,7 @@ if(typeof window.addEventListener==='function'&&self===top){
 let last=0
 function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now
  if(partyMenu||lab.open){requestAnimationFrame(loop);return}
- if(mode==='play')step(dt)
+ if(mode==='play'){step(dt);recordSolo()}
  if(mode==='ready'||mode==='play')clock+=dt
  draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop)

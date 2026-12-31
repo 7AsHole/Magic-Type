@@ -6,6 +6,38 @@ const {randomUUID,randomInt}=require('node:crypto')
 const path=require('node:path'),fs=require('node:fs')
 const solo=fs.readFileSync(path.join(__dirname,'index.html'))
 const page=fs.readFileSync(path.join(__dirname,'Multiplayer.html'),'utf8').replace('<script>','<script>window.magicNetwork=true;')
+// Anonymous browser profiles. No guest key or individual run is sent to peers.
+const {DatabaseSync}=require('node:sqlite')
+const db=new DatabaseSync(process.env.PROFILE_DB_PATH||path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH||require('node:os').tmpdir(),'magic-type-profiles.sqlite'))
+db.exec('CREATE TABLE IF NOT EXISTS profiles (guest TEXT PRIMARY KEY, summary TEXT NOT NULL, updated INTEGER NOT NULL)')
+const readStats=db.prepare('SELECT summary FROM profiles WHERE guest=?')
+const writeStats=db.prepare('INSERT INTO profiles VALUES (?,?,?) ON CONFLICT(guest) DO UPDATE SET summary=excluded.summary,updated=excluded.updated')
+function guestKey(req,res){
+ const key=/(?:^|; *)magic_guest=([a-f0-9-]{36})(?:;|$)/.exec(req.headers.cookie||'')?.[1]||randomUUID()
+ res.setHeader('Set-Cookie','magic_guest='+key+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000'+(hosted?'; Secure':''))
+ return key
+}
+function updateProfile(c,s){
+ if(!s||typeof s!=='object')return
+ const stats={}
+ for(const k of ['games','wins','bestWave','bestWpm','bestKills','kills','damage']){
+  if(!Number.isSafeInteger(s[k])||s[k]<0)return
+  stats[k]=s[k]
+ }
+ if(!stats.games||stats.wins>stats.games||stats.bestKills>stats.kills||stats.bestWpm>5000||stats.bestWave>100000)return
+ stats.difficulty=num(s.difficulty,3,-1)
+ if(c.stats?.games>stats.games)return
+ writeStats.run(c.guest,JSON.stringify(stats),Date.now())
+ for(const peer of clients.values())if(peer.guest===c.guest){
+  peer.stats=stats
+  if(peer.room){
+   peer.player.stats=stats
+   if(!peer.room.run)broadcast(peer.room,'profile',{tag:peer.player.tag,stats})
+  }
+ }
+}
+
+
 const clients=new Map(),rooms=new Map()
 const grace=60000
 function send(client,type,data){
@@ -84,7 +116,7 @@ function resume(c,token){
  clearTimeout(old.expire)
  seats.delete(token)
  const r=c.room=old.room
- c.player=old.player
+ c.player=old.player;c.guest=old.guest;c.stats=old.stats
  r.members[r.members.indexOf(old)]=c
  old.room=null
  seats.set(c.id,c)
@@ -134,6 +166,7 @@ function handle(c,m){
   if(c.actions++>=12)return fail('Please slow down.')
  }
  if(a==='join'&&c.joins++>=5)return fail('Wait a moment before joining again.')
+ if(a==='profile')return updateProfile(c,m.stats)
  if(a==='list')return send(c,'list',list())
  if(a==='leave')return leave(c)
  if(!r){
@@ -150,7 +183,7 @@ function handle(c,m){
    if(room.run||room.members.length>=room.max)return fail('Party full or in battle')
    if(room.pass&&room.pass!==str(m.pass,24))return send(c,'locked',room.code)
   }else return
-  c.player={name:str(m.nick,12)||'Rune',hero:num(m.hero,4),level:room.level,ready:false}
+  c.player={tag:randomUUID(),stats:c.stats,name:str(m.nick,12)||'Rune',hero:num(m.hero,4),level:room.level,ready:false}
   c.room=room;seats.set(c.id,c);send(c,'seat',c.id)
   room.members.push(c)
   log(room,null,c.player.name+' joined the party.')
@@ -167,6 +200,8 @@ function handle(c,m){
    send(c,'go',{steps:g.steps,history:g.history})
    presence(r)
   }
+  if(a==='decision'&&!i&&g.loaded.has(c)&&['1','2'].includes(m.value)&&g.queue.length<96)
+   g.queue.push([seat,'decision',m.value])
   if(a==='return'&&(i===0||m.finished)){
    reset(r,'Back at the campfire.');sync(r)
   }
@@ -221,9 +256,11 @@ const server=http.createServer(async(req,res)=>{
  }
  if(req.method==='GET'&&url==='/events'){
   if(clients.size>=128){res.writeHead(503);return res.end()}
+  const guest=guestKey(req,res)
+  const stats=JSON.parse(readStats.get(guest)?.summary||'null')
   res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no','Connection':'keep-alive'})
   res.flushHeaders()
-  const c={id:randomUUID(),stream:res,room:null,actions:0,joins:0,requests:0}
+  const c={guest,stats,id:randomUUID(),stream:res,room:null,actions:0,joins:0,requests:0}
   clients.set(c.id,c)
   send(c,'hello',c.id);send(c,'list',list())
   res.on('close',()=>disconnect(c))
