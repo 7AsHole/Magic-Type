@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: magic-type-coop
+    runtime: node
+    region: singapore
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: node --check server.cjs && node -e "require('node:fs').accessSync('Multiplayer.html')"
+    startCommand: node server.cjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: "0.0.0.0"
