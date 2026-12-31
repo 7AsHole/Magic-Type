@@ -45,7 +45,7 @@ footer{position:absolute;bottom:1.3cqw;left:4cqw;right:4cqw}footer button{font-s
 #toast{position:absolute;bottom:7cqw;left:65%;transform:translateX(-50%);background:#161329;color:#ffdc91;z-index:8;pointer-events:none}
 #toast:not(:empty){padding:1cqw;border:var(--b) #966846}.pick{display:flex;gap:.5cqw;justify-content:center}.pick button{padding:.15cqw}.pick img{width:5.2cqw}
 
-.choosing>.sidebar,.choosing>.tag,.choosing>footer,.choosing>header button{display:none}
+.choosing>.sidebar,.choosing>footer,.choosing>header button{display:none}
 .sheet{width:32cqw;min-height:33cqw;padding:1.7cqw;background:linear-gradient(150deg,#231e36fa,#100e20fc 70%)}
 .heroName{color:var(--hero);font-size:2.7cqw;margin:.7cqw 0;text-shadow:0 .25cqw #0e0b16}
 .heroStats{display:grid;grid-template-columns:repeat(4,1fr);border-block:var(--b) solid #48384b;padding:1cqw 0;margin:1cqw 0 2cqw;font-size:1.6cqw;text-align:center}
@@ -55,6 +55,17 @@ footer{position:absolute;bottom:1.3cqw;left:4cqw;right:4cqw}footer button{font-s
 .heroLabel{min-width:14cqw;text-align:center}
 #heroCard footer .flex{position:absolute;left:71.2%;transform:translateX(-50%)}
 #heroCard button{min-width:4cqw}
+
+.room.choosing>.tag{opacity:0;visibility:hidden;pointer-events:none}
+#scene{transform-origin:0 0;transform:translate(0%,0%) scale(1)}
+@media(prefers-reduced-motion:no-preference){
+ #scene{transition:transform .64s cubic-bezier(.42,0,.18,1)}
+ .room>.tag{transition:opacity .18s .42s,visibility 0s .42s}
+ .room.choosing>.tag{transition:opacity .1s,visibility 0s .1s}
+ #heroCard .sheet{animation:heroSheet .26s ease-out both}
+
+ @keyframes heroSheet{from{opacity:0;transform:translateX(-1cqw)}to{opacity:1;transform:none}}
+}
 </style><main><canvas id="scene" width="480" height="270"></canvas><section id="view"></section><aside id="overlay" hidden></aside><div id="toast" role="status"></div></main><script>
 const world=document.querySelector('canvas').getContext('2d');let hero=0;
 const ink='#100d1d',gold='#ffca63',paper='#fff2cd',aqua='#61ffdf',red='#ff5363'
@@ -1053,18 +1064,36 @@ document.addEventListener('keydown',e=>{
  if(page==='room'&&overlay.hidden&&e.key==='Enter'&&e.target===document.body){e.preventDefault();$('msg').focus()}
 })
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+// Keep the camera in the 480 x 270 camp coordinate system. The view
+// clips the edges of the same canvas, so idle motion never restarts.
+function frameSeat(seat){
+ let transform=''
+ if(seat){
+  const [x,y]=seat, zoom=2.45
+  const dx=Math.min(0,Math.max(480*(1-zoom),(x<318?297:366)-x*zoom))
+  const dy=Math.min(0,Math.max(270*(1-zoom),132-(y-30)*zoom))
+  transform='translate('+dx/4.8+'%,'+dy/2.7+'%) scale('+zoom+')'
+ }
+ const canvas=world.canvas
+ if(canvas.dataset.camera!==transform){
+  canvas.dataset.camera=transform
+  canvas.style.transform=transform
+ }
+}
 function render(ms){
- if(battle){requestAnimationFrame(render);return}
+ if(battle){frameSeat(null);requestAnimationFrame(render);return}
  const t=reduce.matches?0:ms/1000
  g=world
  if(!campScene)campBackground()
  if(page!=='room'){
+  frameSeat(null)
   g.putImageData(campScene,60,0)
   g.save();g.translate(60,0);camper(t);bonfire(t);g.restore()
  }else{
   g.putImageData(campScene,0,0)
   const close=previewHero>=0
-  const seats=close?[[344,214]]:places()
+  const seats=places()
+  frameSeat(close?seats[me]:null)
   seats.forEach(([x,y],i)=>{
    const p=room.people[i]
    g=spritePen;g.clearRect(0,0,100,100)
@@ -1072,10 +1101,10 @@ function render(ms){
    oval(0,0,37,5,ink);box(-29,-16,58,16,'#100e1d');box(-29,-17,58,3,'#764235')
    for(let j=0;j<5;j++)box(-28+j*6,-14+j*2,23,1,'#512934')
    oval(-28,-9,6,8,'#a45032');oval(-28,-9,4,6,'#69312d')
-   if(close||p)seat(close?previewHero:p.hero,0,1,t+i)
-   g.restore();g=world;if(close)g.drawImage(spriteLayer,x-100,y-184,200,200);else g.drawImage(spriteLayer,x-40,y-74,80,80)
+   if(p)seat(close&&i===me?previewHero:p.hero,0,1,t+i)
+   g.restore();g=world;g.drawImage(spriteLayer,x-40,y-74,80,80)
   })
-  g.save();g.translate(close?-58:32,close?12:3);bonfire(t);g.restore()
+  g.save();g.translate(32,3);bonfire(t);g.restore()
  }
  requestAnimationFrame(render)
 }
