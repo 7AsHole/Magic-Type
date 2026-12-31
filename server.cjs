@@ -1,5 +1,6 @@
 // One Node process per service. Rooms and replay events live only in memory.
-const hosted=Boolean(process.env.RENDER_EXTERNAL_HOSTNAME)||process.env.RENDER==='true'
+const publicHost=process.env.RAILWAY_PUBLIC_DOMAIN||process.env.RENDER_EXTERNAL_HOSTNAME
+const hosted=Boolean(publicHost||process.env.RAILWAY_ENVIRONMENT_ID)||process.env.RENDER==='true'
 const http=require('node:http')
 const {randomUUID,randomInt}=require('node:crypto')
 const path=require('node:path'),fs=require('node:fs')
@@ -204,8 +205,8 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&url==='/healthz'){
   res.writeHead(200,{'Content-Type':'text/plain'});return res.end('ok')
  }
- // Render terminates TLS. Browsers still send the external HTTPS origin.
- const origin=(hosted?'https://':'http://')+(process.env.RENDER_EXTERNAL_HOSTNAME||req.headers.host)
+ // Railway and Render terminate TLS. Browsers still send the external HTTPS origin.
+ const origin=(hosted?'https://':'http://')+(publicHost||req.headers.host)
  if((req.headers.origin&&req.headers.origin!==origin)||
     (hosted&&req.method==='POST'&&!req.headers.origin)){
   res.writeHead(403);return res.end()
