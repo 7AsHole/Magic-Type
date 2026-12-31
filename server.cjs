@@ -15,7 +15,7 @@ function send(client,type,data){
  out.write('data: '+JSON.stringify([type,data])+'\n\n')
 }
 const broadcast=(r,type,data)=>r.members.forEach(c=>send(c,type,data))
-const meta=r=>({name:r.name,max:r.max,diff:r.diff,level:r.level,same:r.same,private:r.private,pass:!!r.pass,host:r.members[0].player.name,code:r.code,count:r.members.length})
+const meta=r=>({name:r.name,max:r.max,diff:r.diff,level:r.level,same:r.same,endless:r.endless,private:r.private,pass:!!r.pass,host:r.members[0].player.name,code:r.code,count:r.members.length})
 const list=()=>[...rooms.values()].filter(r=>!r.private&&!r.run).map(meta)
 function publish(){
  const data=list()
@@ -142,7 +142,7 @@ function handle(c,m){
   if(a==='create'){
    if(rooms.size>=64)return fail('Room limit reached. Try again later.')
    if(!str(m.name,20))return fail('Enter a room name')
-   room={code:code(),members:[],name:str(m.name,20),level:num(m.level,3,1),diff:num(m.diff,3,1),pass:str(m.pass,24),private:!!m.private,same:!!m.same,max:Math.max(2,num(m.max,4,4)),chat:[]}
+   room={code:code(),members:[],name:str(m.name,20),level:num(m.level,3,1),diff:num(m.diff,3,1),pass:str(m.pass,24),private:!!m.private,same:!!m.same,endless:false,max:Math.max(2,num(m.max,4,4)),chat:[]}
    rooms.set(room.code,room)
   }else if(a==='join'){
    room=rooms.get(str(m.code,4).toUpperCase())
@@ -187,9 +187,10 @@ function handle(c,m){
  if(a==='ready')p.ready=!p.ready
  else if(a==='hero'){p.hero=num(m.value,4);p.ready=false}
  else if(a==='level'&&!r.same){p.level=num(m.value,3);p.ready=false;if(!i)r.level=p.level}
- else if(!i&&['game','shared','level'].includes(a)){
+ else if(!i&&['game','shared','level','endless'].includes(a)){
   if(a==='game')r.diff=num(m.value,3)
   if(a==='shared')r.same=!r.same
+  if(a==='endless')r.endless=!r.endless
   if(a==='level')r.level=num(m.value,3)
   if(r.same)r.members.forEach(x=>x.player.level=r.level)
   reset(r,'Settings changed. Ready up again.')
