@@ -38,6 +38,7 @@ function updateProfile(c,s){
 }
 
 
+const music=fs.readFileSync(path.join(__dirname,'camp.ogg'))
 const clients=new Map(),rooms=new Map()
 const grace=60000
 function send(client,type,data){
@@ -239,6 +240,14 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Frame-Options','SAMEORIGIN')
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Referrer-Policy','no-referrer')
+ if(req.method==='GET'&&url==='/camp.ogg'){
+  const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'')
+  const start=range?Number(range[1]):0,end=Math.min(music.length-1,Number(range?.[2]||music.length-1))
+  if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+music.length});return res.end()}
+  if(range)res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+music.length)
+  res.writeHead(range?206:200,{'Content-Type':'audio/ogg','Content-Length':end-start+1,'Accept-Ranges':'bytes','Cache-Control':'public, max-age=86400'})
+  return res.end(music.subarray(start,end+1))
+ }
  if(req.method==='GET'&&url==='/healthz'){
   res.writeHead(200,{'Content-Type':'text/plain'});return res.end('ok')
  }

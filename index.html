@@ -684,7 +684,8 @@ function fighter(id,x,y,t){
 
 const SCHOLAR=0,GUARDIAN=1,WARLOCK=2,SCRIBE=3,ASSASSIN=4
 let hero=SCHOLAR
-function statBudget(){return 3+(wave%3===0?Number(hero===SCHOLAR)+Math.max(0,typingLevel()-1):0)}
+function statBudget(){return (perks.bank||0)+(perks.restWave===wave?0:freshPoints())}
+function freshPoints(){return 3+(wave%3===0?Number(hero===SCHOLAR)+Math.max(0,typingLevel()-1):0)}
 function recordWords(n){
  if(hero!==GUARDIAN)return
  perks.guardWords+=n
@@ -744,6 +745,38 @@ const relicSounds=[
  [['sine',1180,604,0,.26,.052],['triangle',1780,908,.018,.22,.027],['sine',240,103,0,.16,.075]]
 ]
 const audioCache=new Map(),lastCue=new Map(),activeCues=new Set()
+// One player across the camp and its nested lobby and battle frames.
+function musicSetting(off){
+ if(typeof window==='undefined'||!window.Audio)return
+ try{localStorage.setItem('magic-sound',off?'off':'on')}catch{}
+ if(self===top)window.campMusic?.(off)
+ else top.postMessage({magicSound:off},'*')
+}
+if(typeof window!=='undefined'&&window.Audio&&self===top){
+ const track=new Audio('camp.ogg')
+ track.loop=true;track.volume=.22
+ let off=false,pending=false
+ try{off=localStorage.getItem('magic-sound')==='off'}catch{}
+ const resume=()=>{
+  if(off||pending||document.hidden||!track.paused)return
+  pending=true
+  track.play().catch(()=>{}).finally(()=>pending=false)
+ }
+ window.campMusic=value=>{
+  off=value
+  if(typeof mute==='boolean')mute=off
+  if(off)track.pause();else resume()
+ }
+ window.addEventListener('message',e=>{
+  if(e.origin===location.origin&&typeof e.data?.magicSound==='boolean')window.campMusic(e.data.magicSound)
+ })
+ for(const event of ['keydown','pointerdown'])window.addEventListener(event,resume,true)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)track.pause();else resume()})
+ window.addEventListener('pagehide',()=>track.pause())
+ window.addEventListener('pageshow',resume)
+}
+
+try{mute=localStorage.getItem('magic-sound')==='off'}catch{}
 function enableAudio(){
  if(mute||!window.AudioContext)return
  if(!ac)ac=new AudioContext()
@@ -789,7 +822,7 @@ function playCue(id,strong=false){
  src.start()
 }
 function setSound(){
- mute=!mute
+ mute=!mute;musicSetting(mute)
  if(mute){for(const node of activeCues)node.stop()}
  else enableAudio()
 }
@@ -863,8 +896,7 @@ function strikeChant(targets,echo=false){
  for(const e of targets){
   if(!enemies.includes(e)||e.phrase)continue
   relicFx(4,e.x,e.y-12,.34,echo,null,true)
-  if(e.id===ARROW)removeEnemy(e)
-  else hit(e,chantDamage(echo))
+  hit(e,chantDamage(echo))
  }
 }
 function strength(){return power+perks.killStr}
@@ -947,11 +979,39 @@ function chooseStat(index){
  }
  if(id===2)power+=gain
  if(id===3)crit+=gain
- nextWave()
- announce(label);calloutEnd=clock+3
+ finishPick()
 }
-function hasPassiveReward(n){return n===5||n===10||n%3===0}
-function offerRelics(){
+function rewardCount(n){return Number(n%3===0)+Number(n%5===0)}
+function hasPassiveReward(n){return rewardCount(n)>0}
+function finishPick(){
+ if(perks.picksLeft>1){offerRelics(perks.picksLeft-1);return}
+ perks.picksLeft=0
+ mode='reward';perks.restWave=wave;spent=[];menuSelection=-1
+}
+function previewAscend(){
+ if(!perks.roll){
+  const open=slots.findIndex(s=>s.length===1)
+  const pool=relicNames.map((_,i)=>i).filter(i=>!fused(i)&&(open>=0||owner(i)>=0))
+  if(!pool.length)return
+  const id=pick(pool),existing=owner(id)
+  perks.roll={id,slot:existing>=0?existing:open,duplicate:existing>=0}
+ }
+ mode='fuse'
+}
+function ascendKey(k){
+ const r=perks.roll
+ if(k==='escape'||k==='backspace'){mode='passive';return}
+ if(!r)return
+ const n=Number(k)-1
+ if(!r.duplicate&&slots[n]?.length===1){r.slot=n;return}
+ if(k!=='enter')return
+ if(r.duplicate?owner(r.id)!==r.slot||fused(r.id):slots[r.slot]?.length!==1||owner(r.id)>=0)return
+ if(!grantRelic(r.id,r.duplicate?-1:r.slot))return
+ perks.roll=null
+ finishPick()
+}
+function offerRelics(count=rewardCount(wave)){
+ perks.picksLeft=count;perks.roll=null
  const full=slots.length===4
  const pool=relicNames.map((_,id)=>id).filter(id=>!blocked(id))
  if(!full&&!blocked(ASCEND))pool.push(ASCEND)
@@ -967,18 +1027,8 @@ function chooseRelic(index,slot=-1){
  if(mode==='passive'&&index>=3)return chooseStat(index-3)
  let id=options[index]
  if(id===undefined||blocked(id))return
- const random=id===ASCEND
- if(random){
-  if(slots.some(s=>s.length===1)&&slot<0){mode='fuse';return}
-  const pool=relicNames.map((_,i)=>i).filter(i=>!fused(i)&&(slot>=0||slots.length<4||owner(i)>=0))
-  id=pool[Math.floor(Math.random()*pool.length)]
- }
- if(!grantRelic(id,slot))return
- const rank=levels()[id],location=owner(id)+1
- nextWave()
- const action=rank===3?'AWAKENED':rank>1?'UP':slot>=0?'FUSED':'NEW'
- announce(rank===5?'SLOT '+location+'  STAT CHOICE UNLOCKED':action+'  '+relicNames[id]+' '+rank+'  SLOT '+location)
- calloutEnd=clock+3
+ if(id===ASCEND){previewAscend();return}
+ if(grantRelic(id))finishPick()
 }
 function defenseDamage(attack){return Math.max(1,Math.round(attack*8/(8+defense)))}
 function allocation(index){return spent.filter(n=>n===index).length}
@@ -1002,7 +1052,7 @@ function upgrade(k){
   return
  }
  if(k===' '&&menuSelection>=0)k=String(menuSelection+1)
- if(k==='enter'&&spent.length<statBudget()){notice('SPEND ALL '+statBudget()+' POINTS FIRST');return}
+
  if(/^[1-4]$/.test(k)&&spent.length===statBudget()){notice('ENTER TO CONTINUE OR UNDO');return}
  if(k==='backspace'){spent.pop();return}
  if(/^[1-4]$/.test(k)&&spent.length<statBudget()){
@@ -1010,14 +1060,17 @@ function upgrade(k){
   menuSelection=Number(k)-1
   spent.push(Number(k)-1);tone(500+spent.length*60);return
  }
- if(k!=='enter'||spent.length!==statBudget())return
+ if(k!=='enter')return
+ const first=perks.restWave!==wave
+ perks.bank=statBudget()-spent.length
+ perks.restWave=wave
  let oldMax=maxHp,oldShield=shieldMax()
  ;[maxHp,defense,power,crit]=previewStats()
  crit=Math.min(crit,100)
  perks.shield+=shieldMax()-oldShield
- hp=Math.min(maxHp,hp+waveHeal+maxHp-oldMax)
+ hp=Math.min(maxHp,hp+(first?waveHeal:0)+maxHp-oldMax)
  spent=[]
- if(hasPassiveReward(wave)){
+ if(first&&hasPassiveReward(wave)){
   offerRelics();return
  }
  nextWave()
@@ -1028,7 +1081,7 @@ const fights=[
  ['WARDEN','TYPE THE SEAL WITHOUT A TYPO'],
  ['BRIAR ARCHER','TYPE 3 LETTERS TO STOP EACH ARROW'],
  ['TRICKSTER TWINS','WORDS CHANGE EVERY 10 SECONDS'],
- ['BELL KEEPER','MATCH CASE AND PUNCTUATION'],
+ ['BELL KEEPER','TYPOS HURT   STUN FOR 5S'],
  ['ELDER THORN','7S  EACH WORD PAIR STOPS ONE LANE']
 ]
 function rehearse(n){
@@ -1084,11 +1137,11 @@ function spawn(lane,id,w){
  const extra=endlessDepth()
  const baseHp=[0,18,10,24,90,98,164,216,535,1000,1][id]+(id<4?(wave-1)*2:0)
  const late=Math.max(0,extra-15)
- const max=id===ARROW?1:baseHp*(1+extra*(id<WARDEN ? .018 : .06)+late*late*.0015)
+ const max=id===ARROW?Math.round(22+extra*1.5):baseHp*(1+extra*(id<WARDEN ? .018 : .06)+late*late*.0015)
  const speed=[0,8,13,7,5,0,5,6,4,0,104][id]+([ARCHER,TREE,ARROW].includes(id)?0:paceWave()*.6)
  const e={x:spawnPosition(lane,id),y:lanes[lane],id,max,h:max,atk:[0,5,3,7,12,0,9,9,14,0,12][id]+Math.floor((wave-1)/4),speed,
   word:w||'',cd:1,slow:0,freeze:0,hit:0,age:0,stun:0,beats:0}
- if(id!==ARROW){e.max=e.h=Math.round(e.max*healthScale(id));e.speed*=[.85,1,1.1,1.2][difficulty()]}
+ if(id!==ARROW){e.max=e.h=Math.round(e.max*healthScale(id)*(curse===1?1.2:1));e.speed*=[.85,1,1.1,1.2][difficulty()]*(curse===3?1.15:1)}
  if(id===WARDEN){setPhrase(e,'break the seal');e.cool=1}
  if(id===FOOL)trick(e)
  if(id===ARCHER)e.cool=3
@@ -1109,6 +1162,8 @@ function newVerse(e){
 function typeVerse(e,k){
  if(k.length!==1&&k!=='backspace')return
  if(k!==e.line[e.typed.length]){
+  if(k!=='backspace')hurt(6,e,true)
+  if(mode==='over'&&typeof recordSolo==='function')recordSolo()
   e.typed=e.typed.slice(0,e.typed.lastIndexOf(' ')+1)
   typo();return
  }
@@ -1119,12 +1174,15 @@ function typeVerse(e,k){
  cast()
 }
 function startBoss(){
- bossDue=false;clearLock()
+ bossDue=false
  const encounter=(wave/3-1)%5
  if(encounter===0)spawn(1,WARDEN)
  if(encounter===1)spawn(1,ARCHER)
- if(encounter===2){spawn(1,FOOL);spawn(2,WEAVER);spawn(0,2);spawn(3,1)}
- if(encounter===3)spawn(1,BELL)
+ if(encounter===2){spawn(1,FOOL);spawn(2,WEAVER)
+  for(const lane of [0,3]){
+   if(!enemies.some(e=>e.y===lanes[lane]&&e.x>spawnMax-64))spawn(lane,lane===0?2:1)
+  }}
+ if(encounter===3){chant=null;spawn(1,BELL)}
  if(encounter===4)spawn(1,TREE)
  tone(84,.5)
 }
@@ -1234,10 +1292,64 @@ function specials(dt){
 function typo(){
  breakCombo();input='';errorUntil=clock+.32;tone(65,.18)
 }
+const challenges=[
+ ['RUSH','ENEMIES SPAWN 25% FASTER'],
+ ['VITALITY','ENEMY HP +20%'],
+ ['ARMOR','ENEMIES TAKE 15% LESS DAMAGE'],
+ ['HASTE','ENEMY MOVE SPEED +15%'],
+ ['BROKEN SEALS','3 EXTRA WARDENS THIS WAVE']
+]
+let curse=-1,intro=0,wardenQueue=[]
+function waveChallenge(onlyBoss){
+ curse=!onlyBoss&&wave%5===0?Math.floor(Math.random()*challenges.length):-1
+ intro=curse<0?0:3
+ wardenQueue=[]
+ if(curse===4){
+  const regular=left
+  wardenQueue=[.8,.5,.2].map((t,i)=>Math.ceil(regular*t)+3-i)
+  left+=3
+ }
+}
+function challengeHud(){
+ if(curse<0||mode!=='play')return
+ const [name,effect]=challenges[curse]
+ if(intro>0){
+  box(0,0,576,324,'#080717bd')
+  frame(120,93,336,138,ink,gold)
+  txt('WAVE '+wave+'   ENEMY BUFF',288,109,gold,true)
+  txt(name,288,131,red,true,2)
+  txt(effect,288,162,paper,true)
+  txt('BONUS PASSIVE REWARD',288,183,aqua,true)
+  box(150,207,276,3,'#452d46');box(150,207,Math.ceil(276*intro/3),3,gold)
+ }else if(!roots&&!showStats&&!enemies.some(e=>shielded(e)||e.id===BELL&&!e.stun)&&clock>=calloutEnd){
+  smallFrame(237,27,102,15,red)
+  txt(name,288,31,paper,true)
+ }
+}
+function spawnNext(){
+ const edge=lanes.map(y=>Math.max(0,...enemies.filter(e=>e.y===y).map(e=>e.x)))
+ // Reserve the boss lanes before the final regular spawn.
+ const lastGroup=left===1&&bossDue
+ if(lastGroup){
+  if(edge[1]>380||wave%15===9&&edge[2]>spawnMax-64)return
+  edge[1]=Infinity
+  if(wave%15===9)edge[2]=Infinity
+ }
+ const v=Math.min(...edge)
+ if(v>spawnMax-64)return
+ const extra=wardenQueue[0]===left
+ if(extra)wardenQueue.shift()
+ spawn(edge.indexOf(v),extra?WARDEN:1+rand(3))
+ left--
+ timer=Math.max(1,3.3-wave*.18)*(curse===0 ? .8 : 1)
+ if(!left&&bossDue)startBoss()
+}
+
 function begin(onlyBoss=false){
  enemies=[];fx=[];bossDue=wave%3===0;left=3+Math.min(wave,15)+Math.floor(Math.sqrt(4*endlessDepth()));timer=3;clearLock();mode='play'
  chant=roots=rootFlash=null;calloutEnd=0
  perks.saved=false;perks.echo=null
+ waveChallenge(onlyBoss)
  if(onlyBoss){left=0;startBoss();return}
  spawn(0,2);spawn(1,1)
  spawn(2,3);spawn(3,1)
@@ -1253,6 +1365,7 @@ function beam(e){
 function hit(e,n,critical=false,reflected=false){
  if(shielded(e)||!enemies.includes(e))return
  if(!reflected)n=Math.round(n*typingBonus())
+ if(curse===2&&n>0&&e.id!==ARROW)n=Math.max(1,Math.round(n*.85))
  if(hero===WARLOCK&&hp*2<maxHp&&!reflected)n=Math.round(n*1.15)
  const finish=e.id<WARDEN?threshold(execute):0
  if(finish&&e.h-n<=e.max*finish){
@@ -1261,6 +1374,14 @@ function hit(e,n,critical=false,reflected=false){
  }
  totalDamage+=Math.min(e.h,n)
  e.h-=n;e.hit=.12
+ if(e.id===ARROW){
+  if(e.h<=0){
+   const archer=enemies.find(m=>m.id===ARCHER)
+   if(archer)archer.blocked=(archer.blocked||0)+1
+   removeEnemy(e);tone(690,.12)
+  }
+  return
+ }
  if(!reflected){
   e.slow=frostDuration()
   if(ice&&e.h>0)relicFx(1,e.x,e.y-13,.38,ice>=3&&e.id<WARDEN)
@@ -1290,7 +1411,7 @@ function hit(e,n,critical=false,reflected=false){
    relicFx(5,e.x,e.y-12,.32,burst>=3)
    const damage=Math.round(.3*scale(burst)*baseDamage(4))
    for(const m of [...enemies]){
-    if(!m.phrase&&m.id!==ARROW&&(Math.hypot(m.x-e.x,m.y-e.y)<=85||burst>=3&&m.y===e.y))hit(m,damage)
+    if(!m.phrase&&(Math.hypot(m.x-e.x,m.y-e.y)<=85||burst>=3&&m.y===e.y))hit(m,damage)
    }
   }
  }
@@ -1314,7 +1435,7 @@ function cast(){
  const n=Math.round(raw+spellCarry)
  if(combined||bonus>3)spellCarry+=raw-n
  if(e.id===BELL&&e.stun<=0){
-  e.beats=0;e.stun=3;e.cool=8;announce('SILENCED  DOUBLE DAMAGE')
+  e.beats=0;e.stun=5;e.cool=8;announce('SILENCED  DOUBLE DAMAGE')
  }
  clearLock();beam(e)
  if(combined)relicFx(3,56,141,.29)
@@ -1327,7 +1448,7 @@ function cast(){
   if(e.id===FOOL)trick(e)
   else newPrompt(e)
  }
- const other=enemies.filter(m=>m!==e&&!m.phrase&&m.id!==ARROW).sort((a,b)=>a.x-b.x)
+ const other=enemies.filter(m=>m!==e&&!m.phrase).sort((a,b)=>a.x-b.x)
  if(chain&&other.length){
   const splash=Math.round(arcDamage()+arcCarry)
   arcCarry+=arcDamage()-splash
@@ -1347,7 +1468,7 @@ let partyMenu=null
 function openPartyMenu(){
  if(partyMenu)return
  const frame=partyMenu=document.createElement('iframe')
- frame.id='party-menu';frame.id='party-menu';frame.title='Multiplayer'
+ frame.id='party-menu';frame.title='Multiplayer'
  frame.allowFullscreen=true
  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#080711;z-index:100'
  frame.src=location.protocol==='file:'?'Multiplayer.html':'/multiplayer'
@@ -1552,11 +1673,11 @@ function key(k,raw=k){
  if(mode==='over'){if(k==='enter'){if(restoreRun)openDev();else if(practice)rehearse(wave/3);else reset()}return}
  if(mode==='reward'){upgrade(k);return}
  if(mode==='fuse'){
-  if(k==='escape'||k==='backspace')mode='passive'
-  else if(slots[Number(k)-1])chooseRelic(options.indexOf(ASCEND),Number(k)-1)
+  ascendKey(k)
   return
  }
  if(mode==='passive'){chooseRelic(Number(k)-1);return}
+ if(mode==='play'&&intro>0)return
  if(roots){rootKey(k);return}
  const bell=enemies.find(m=>m.id===BELL)
  if(bell&&!bell.stun){typeVerse(bell,raw);return}
@@ -1617,8 +1738,8 @@ function menuHit(e){
   }
  }
  if(mode==='fuse'&&x>=105&&x<471){
-  if(y>=105&&y<105+slots.length*32)return String(1+Math.floor((y-105)/32))
-  if(y>=235&&y<=263)return 'escape'
+  if(y>=111&&y<111+slots.length*32)return String(1+Math.floor((y-111)/32))
+  if(y>=252&&y<=278)return x<288?'escape':'enter'
  }
  if(mode==='passive'?(x<105||x>=471):(x<148||x>=428))return ''
  if(mode==='reward'){
@@ -1651,8 +1772,8 @@ const lab=document.querySelector('#lab'),setup=document.querySelector('#setup')
 const fields=setup.elements
 function saveRun(){
  // reset() replaces all mutable game arrays. Keep the originals and target references intact.
- const state=[seed,enemies,mode,wave,hp,combo,kills,left,timer,time,target,input,fx,aim,power,ice,chain,damageFlash,clock,totalDamage,letters,errorUntil,maxHp,defense,crit,bonus,spent,bossDue,options,combined,arcCarry,spellCarry,burst,pact,execute,healBank,slots,incantation,chant,chantReady,menuSelection,menuMessage,noticeEnd,practice,roots,rootFlash,callout,calloutEnd,pausedFrom,returnPractice,settingRow,barrier,perks,hero,gameChoice,typingChoice]
- return ()=>{[seed,enemies,mode,wave,hp,combo,kills,left,timer,time,target,input,fx,aim,power,ice,chain,damageFlash,clock,totalDamage,letters,errorUntil,maxHp,defense,crit,bonus,spent,bossDue,options,combined,arcCarry,spellCarry,burst,pact,execute,healBank,slots,incantation,chant,chantReady,menuSelection,menuMessage,noticeEnd,practice,roots,rootFlash,callout,calloutEnd,pausedFrom,returnPractice,settingRow,barrier,perks,hero,gameChoice,typingChoice]=state}
+ const state=[seed,enemies,mode,wave,hp,combo,kills,left,timer,time,target,input,fx,aim,power,ice,chain,damageFlash,clock,totalDamage,letters,errorUntil,maxHp,defense,crit,bonus,spent,bossDue,options,combined,arcCarry,spellCarry,burst,pact,execute,healBank,slots,incantation,chant,chantReady,menuSelection,menuMessage,noticeEnd,practice,roots,rootFlash,callout,calloutEnd,pausedFrom,returnPractice,settingRow,barrier,perks,hero,gameChoice,typingChoice,curse,intro,wardenQueue]
+ return ()=>{[seed,enemies,mode,wave,hp,combo,kills,left,timer,time,target,input,fx,aim,power,ice,chain,damageFlash,clock,totalDamage,letters,errorUntil,maxHp,defense,crit,bonus,spent,bossDue,options,combined,arcCarry,spellCarry,burst,pact,execute,healBank,slots,incantation,chant,chantReady,menuSelection,menuMessage,noticeEnd,practice,roots,rootFlash,callout,calloutEnd,pausedFrom,returnPractice,settingRow,barrier,perks,hero,gameChoice,typingChoice,curse,intro,wardenQueue]=state}
 }
 function openDev(){
  if(lab.open){lab.close();return}
@@ -1756,6 +1877,7 @@ if(fields){
 }
 onkeydown=e=>{
  if(partyMenu)return
+ if(e.key==='F3'&&(mode==='reward'||mode==='waiting')&&!lab.open){e.preventDefault();if(!e.repeat)key('enter');return}
  if(e.key==='F6'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)openDev();return}
  if(lab.open)return
  let k=e.key.toLowerCase()
@@ -1777,6 +1899,7 @@ onkeyup=e=>{
 }
 onblur=()=>{ctrlTap=false;if(!lab.open&&mode==='play')openSettings()}
 function step(dt){
+ if(intro>0){intro=Math.max(0,intro-dt);return}
  chargeShield(dt)
  if(perks.echo&&(perks.echo.delay-=dt)<=1e-8){
   const {targets}=perks.echo
@@ -1786,10 +1909,7 @@ function step(dt){
  specials(dt)
  if(mode==='over')return
  timer-=dt;damageFlash-=dt
- if(left&&(timer<=0||!enemies.length)&&enemies.length<10){
- let l=lanes.map(y=>Math.max(0,...enemies.filter(e=>e.y===y).map(e=>e.x)))
- let v=Math.min(...l)
- if(v<=spawnMax-64){spawn(l.indexOf(v),1+rand(3));left--;timer=Math.max(1,3.3-wave*.18)}}
+ if(left&&(timer<=0||!enemies.length)&&enemies.length<10)spawnNext()
  for(let y of lanes){
  let stop=88
  for(let e of enemies.filter(e=>e.y===y).sort((a,b)=>a.x-b.x)){
@@ -1894,20 +2014,20 @@ function rewardMenu(){
   txt(name,196,y+8,paper)
   txt(current+suffix+' > '+Math.min(i===3?100:Infinity,values[i])+suffix,296,y+8,held?aqua:paper,true)
   txt(gain,350,y+8,col)
-  for(let j=0;j<statBudget();j++)box(395+j*7,y+9,5,5,j<held?col:ink)
+  if(statBudget()>5)txt('+'+held,407,y+8,held?col:paper,true);else for(let j=0;j<statBudget();j++)box(395+j*7,y+9,5,5,j<held?col:ink)
  })
  txt(values[3]>=62?'CRIT GAINS HALVE ABOVE 70%':'UP/DOWN SELECT   SPACE SPENDS ONE POINT',288,221,paper,true)
- txt(statBudget()===4?'KNOWLEDGE  +1 STAT POINT':'RECOVER '+waveHeal+' HP BETWEEN WAVES',288,234,'#b6a8cc',true)
- const next=final?'ENDLESS UNLOCKED':hasPassiveReward(wave)?'CHOOSE A REWARD':'START WAVE '+(wave+1)
+ txt(pts?'UNUSED POINTS CARRY TO THE NEXT REST':'RECOVER '+waveHeal+' HP BETWEEN WAVES',288,234,'#b6a8cc',true)
+ const next=perks.restWave!==wave&&hasPassiveReward(wave)?(rewardCount(wave)===2?'TWO REWARDS':'CHOOSE REWARD'):'READY   F3'
  box(148,246,94,23,spent.length?'#523651':'#24223a')
  txt('UNDO  BACKSPACE',195,254,spent.length?paper:'#9689ad',true)
- box(246,246,182,23,pts?'#302d48':'#226357')
- txt('ENTER  '+next,337,254,pts?'#afa5c8':paper,true)
+ box(246,246,182,23,'#226357')
+ txt('ENTER  '+next,337,254,paper,true)
 }
 function passiveMenu(){
  const count=perks.statOffers.length
  frame(94,70,388,count?221:180)
- txt(wave%3===0?'BOSS REWARD':'WAVE '+wave+' BONUS',288,79,gold,true,2)
+ txt(rewardCount(wave)===2?(perks.picksLeft===2?'BOSS PICK  1/2':'BONUS PICK  2/2'):wave%3===0?'BOSS REWARD':'WAVE '+wave+' BONUS',288,79,gold,true,2)
  txt(slots.length+'/4 SLOTS    PICK ONE    CLICK OR PRESS 1-'+(3+count),288,99,aqua,true)
  const nextCombine=combined+1
  const effects=[
@@ -1964,12 +2084,23 @@ function slotRows(y){
  }
 }
 function fuseMenu(){
- frame(94,64,388,204)
- txt('ASCEND',288,74,gold,true,2)
- txt('PICK AN OPEN SLOT   DUPLICATES UPGRADE ORIGINALS',288,94,paper,true)
- slotRows(105)
- txt('FUSED EFFECTS STAY AT LV 1    ESC TO RETURN',288,244,aqua,true)
+ const r=perks.roll
+ if(!r)return
+ const {id,slot,duplicate}=r,rank=levels()[id]
+ frame(94,64,388,218)
+ txt('ASCEND   '+relicNames[id],288,75,gold,true,2)
+ txt(duplicate?'DUPLICATE   UPGRADE ORIGINAL':'CHOOSE AN OPEN SLOT   1 - 4',288,97,aqua,true)
+ slotRows(111)
+ const y=111+slot*32
+ box(105,y,366,29,'#24413b');box(105,y,3,29,aqua)
+ txt(slot+1,115,y+11,aqua)
+ const result=duplicate?relicNames[id]+' '+rank+' > '+(rank+1)+(slots[slot][1]!==undefined?' + '+relicNames[slots[slot][1]]+' 1':''):slotName(slots[slot])+' + '+relicNames[id]+' 1'
+ txt(result,136,y+11,paper);txt(duplicate?'UP':'FUSE',432,y+11,aqua)
+ txt(duplicate?(rank===2?awakenings[id]:rank===4?'UNLOCK A STAT CHOICE':'THE ORIGINAL GAINS ONE LEVEL'):'FUSED EFFECT STAYS AT LEVEL 1',288,242,paper,true)
+ txt('ESC  BACK',171,263,paper,true)
+ smallFrame(303,254,151,21,gold);txt('ENTER  CONFIRM',379,261,gold,true)
 }
+
 function treeArt(e){
  const x=e.x,bark=e.hit>0?paper:'#855344'
  const dark='#392336',mid='#593447',lit='#bf7650'
@@ -2772,11 +2903,11 @@ function draw(){
  if(execute>=3)txt('STR+'+perks.killStr,213,perks.reserve?5:10,perks.misses?red:gold,true)
  if(perks.reserve)txt('+'+perks.reserve,213,execute>=3?15:10,red,true)
  frame(425,3,148,20);txt(kills+' KILLS',433,10);txt(combo+'X COMBO',534,10,gold,true)
- const boss=enemies.find(e=>e.id>=WARDEN&&e.id!==ARROW)
+ const boss=enemies.find(e=>e.id===TREE)||enemies.find(e=>e.id>=WARDEN&&e.id!==ARROW)
  if(boss){g.save();g.translate(39,0);bossHud(boss);g.restore()}
  if(boss?.id===BELL&&!boss.stun){
   frame(139,195,298,55,ink,missed?red:gold)
-  txt('TYPE EXACTLY TO STUN',288,202,missed?red:gold,true)
+  txt('TYPOS HURT   5S STUN',288,202,missed?red:gold,true)
   const x=288-boss.line.length*6
   txt(boss.line,x,219,paper,false,2,true)
   txt(boss.typed,x,219,aqua,false,2,true)
@@ -2815,6 +2946,7 @@ function draw(){
    if(chant)txt(chant.line.slice(0,chant.n),288-chant.line.length*3,283,aqua)
   }
  }
+ challengeHud()
  if(fullHint>performance.now())txt('TRY F11 IN YOUR BROWSER',288,309,gold,true)
  else if(mode==='play'&&missed)txt('MISS  TYPE AGAIN',288,309,red,true)
 }
