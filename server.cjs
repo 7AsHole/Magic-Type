@@ -4,6 +4,7 @@ const hosted=Boolean(publicHost||process.env.RAILWAY_ENVIRONMENT_ID)||process.en
 const http=require('node:http')
 const {randomUUID,randomInt}=require('node:crypto')
 const path=require('node:path'),fs=require('node:fs')
+const solo=fs.readFileSync(path.join(__dirname,'index.html'))
 const page=fs.readFileSync(path.join(__dirname,'Multiplayer.html'),'utf8').replace('<script>','<script>window.magicNetwork=true;')
 const clients=new Map(),rooms=new Map()
 const grace=60000
@@ -211,7 +212,10 @@ const server=http.createServer(async(req,res)=>{
     (hosted&&req.method==='POST'&&!req.headers.origin)){
   res.writeHead(403);return res.end()
  }
- if(req.method==='GET'&&url==='/'){
+ if(req.method==='GET'&&['/','/index.html'].includes(url.split('?')[0])){
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(solo)
+ }
+ if(req.method==='GET'&&['/multiplayer','/Multiplayer.html'].includes(url.split('?')[0])){
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(page)
  }
  if(req.method==='GET'&&url==='/events'){

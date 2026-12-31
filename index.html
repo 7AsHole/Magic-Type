@@ -684,7 +684,7 @@ function fighter(id,x,y,t){
 
 const SCHOLAR=0,GUARDIAN=1,WARLOCK=2,SCRIBE=3,ASSASSIN=4
 let hero=SCHOLAR
-function statBudget(){return hero===SCHOLAR&&wave%3===0?4:3}
+function statBudget(){return 3+(wave%3===0?Number(hero===SCHOLAR)+Math.max(0,typingLevel()-1):0)}
 function recordWords(n){
  if(hero!==GUARDIAN)return
  perks.guardWords+=n
@@ -696,7 +696,35 @@ function recordWords(n){
   }
  }
 }
-const words='rune mist fang bone curse crypt soul ember shade hollow gloom dusk venom steel spark thorn claw night flame storm dream frost blade haunt wind ghost ash wolf grave moon dust shadow skull witch cloud bell stone blood bat pike crow moss ruin magic cloak bolt river sable'.split(' ')
+// Everyday vocabulary shared by solo and co-op. Special boss inputs use their own pools.
+const words='ace act add age ago aid aim air all and ant any ape arc are arm art ash ask ate axe bad bag ban bar bat bay bed bee beg bet big bin bit bow box boy bud bug bus buy bye cab can cap car cat cow cry cup cut dad day den did dig dip dog dot dry due dye ear eat egg end era eye fan far fat fax fee few fig fin fit fix fly fog for fox fun fur gap gas get gum guy had ham has hat hay her him hip his hit hot how ice ink jam jar jaw jet job jog joy jug key kid kit lab lap law lay led leg let lid lie lip log lot low mad man map mat may men met mix mom mud mug net new nod nor not now nut oak odd off oil old one our out owl own pan pen pet pie pin pit pop pot put ran rat raw ray red rib rid row run sad sat saw say sea see set sew she shy sit six ski sky son sun tag tax tea ten the tie tip toe top toy try two use van vet via war was wax way web wet who why win won yes yet you zip zoo able acid acre also area away baby back bake ball band bank bare bark base bath bean bear beat beef been bell belt bend bent best bike bill bird bite blue boat body boil bold bolt bone book born both bowl bulk burn bush busy cage cake call calm came camp cape card care cart case cash cast cave cell chat chef chin chip chop city clap claw clay clip club coal coat code coin cold come cook cool copy cord corn cost crew crop crow curl cute damp dare dark dash data date dawn dead deaf deal dear deck deep deer deny desk dial diet dirt dish doll dome done door dose down drag draw drew drop drug drum duck dull dusk dust duty each earn east easy echo edge edit else envy even ever evil exam exit face fact fade fail fair fall fame fang farm fast fear feed feel feet fell felt file fill film find fine fire firm fish fist five flag flat flew flip flow fold folk food foot fork form four free from fuel full fund gain game gang gate gave gear gift girl give glad goal goes gold golf gone good grab gray grew grid grow hair half hall hand hang hard harm hate have head hear heel held help here hero hide high hill hint hold home hope hour huge hurt icon idea inch into iron item jail jazz join joke jump just keen keep kept kick kind king knee knew knot know lake lamp land lane last late lawn lazy lead leaf lean left lend lens less life lift like line link lion lips list live load lock long look loop lost loud love luck lung made mail main make many mark mask mass math meal mean meet menu mile milk mind mine miss mist mode moon more moss most move much must nail name near neck need next nice nine noon nose note once only open over pace pack page paid pain pair pale palm park part pass past path peak peer pick pike pill pine pink pipe plan play plot plus pond pool poor port pose post pray pull push quiz race rain rank rare read real rent rest rice rich ride ring ripe rise risk road rock role roll room rope rose ruin rule rune rush safe said salt same save scan seat seed seek seem seen self sell send sent ship shoe shop show sick side sing sink site size skin slip slow snow soft soil some song soon sort soul spot star stay stem step stop such suit sure swim tail take talk tall tank tape task taxi team tell tent term test text than that them then they thin this tide time tiny told took tool tour town tree trip true tube turn twin type unit upon used user vast very view wait wake walk wall want warm wash wave weak wear week well went were west what when wide wife wild will wind wine wing wire wise wish with wolf wood wool word work yard year yoga zero zinc zone zoom about above actor adapt admit adult after again agent agree ahead alarm album alert alike alive allow alone along anger angle angry ankle apart apple apply argue arise arrow aside asset audio avoid awake award awful basic beach beard beast began begin being below bench birth black blade blame blank blend blind block blood board bonus bound brain brave bread break brick bring broad brown brush build built buyer cable camel candy carry catch cause chain chair chalk chart chase cheap check chest chief child claim class clean clear click climb cloak clock close cloth cloud coach coast color could count court cover craft crash cream crime cross crowd crypt curse curve cycle daily dance death debug delay depth diary dirty doubt dozen dream dress drink drive eager early earth eight ember empty enjoy enter entry equal error event every exact exist extra faith false fancy fault favor fence fewer field fight final first flame flash float flood floor flour focus force found frame fresh fried front frost fruit funny ghost giant glass gloom glove grade grain grass grave great green group guess guide habit happy haunt heart heavy hobby honey horse hotel house human ideal image input issue joint judge juice knife known large later laugh layer learn least leave lemon level light limit local lucky lunch magic major match maybe meant media metal might money month motor mouse movie muddy music never night noise north ocean offer often onion order other paint panel paper party peace phase phone piano piece pilot pizza place plate point power price prize proof proud puppy queen queue quick quiet quote radar radio raise range rapid reach react ready relax reply reset right river robot rough round route royal sable salad scale scarf scene score sense serve seven shade shall shape share sharp sheep sheet shelf shift shirt shock shoot shore short shout since sixty skill skirt skull sleep small smart smile snack solve sound south space spark speak speed spell spend split spoon sport staff stage stand start state steak steel still stone storm story study style sugar super sweet swing table taste teach teeth thank their there these thing think thorn those three tight title toast today topic total touch trade train treat truck truly trust twice under until usual value venom video visit voice waste watch water wheel where which while white whole width witch woman world worth would write wrong young youth zebra absent accept access across action active actual advice affect afford afraid agency almost always amount anchor animal annual answer anyone appear around arrive artist asleep attack attend author autumn avenue bakery bamboo battle beacon beauty became become before behind belief belong better beyond border bottle bottom branch breath breeze bridge bright broken budget button camera candle cannot career carpet carrot castle casual center cereal chance change charge cheese cherry choose church cinema circle clever client closet coffee column combat coming common cookie corner couple course cousin create credit custom damage danger debate decide defend degree demand desert design detail device dinner doctor dollar double drawer driver during easier easily editor effect effort either eleven enable energy engine enough entire escape except excuse expert expose extend fabric factor fairly family famous farmer father fellow figure finger finish flower follow forest formal friend frozen future garage garden gentle global golden ground growth guitar hammer handle happen harbor health height helmet hidden hiking hollow honest hungry inside island itself jacket jungle kettle kitten ladder leader length letter liquid listen little living market master matter memory method middle minute mirror mobile modern moment monkey mother motion museum myself narrow native nature normal notice number object office orange origin output oxygen packet palace parent pencil people pepper person phrase pillow planet player please pocket police potato powder prefer pretty prompt proper public puzzle rabbit rather reader reason recipe record reduce remain remove repeat report rescue result return review reward rhythm rocket safety sample school screen search season second secret select shadow should shower signal simple single sister smooth soccer social source spirit spring square stable stairs street strong summer system taking though ticket tomato tongue travel trying twelve unique unless update useful valley violin visual volume wanted weapon weight window winter within wonder worker writer yellow yogurt zipper ability absence account achieve address advance against airline airport already amazing another anxious arrange arrival article athlete attract average avocado balance balcony battery because bedroom believe benefit between bicycle billion blanket booking breathe brother brought cabinet capital captain capture careful cartoon ceiling central century certain channel chapter charity chicken citadel citizen cleaner clearly climate coconut collect college comfort company compare compete complex concern concert connect contact contain content control cooking correct costume country courage covered crimson crowded crystal culture curious current curtain decided defense delight deliver dentist desktop develop diamond digital discuss disease display dolphin doorway drawing driving earlier eclipse economy emerald emotion evening example excited explain express factory failure fashion feather feature feeling fiction finally fitness flowers foreign fortune forward freedom gallery general getting giraffe glasses grammar greater grocery hallway haunted helpful history holiday horizon however hundred husband imagine improve include instead involve journal journey justice kitchen knowing lantern laundry library luggage machine magical manager meaning measure medical meeting mention message million mistake morning musical mystery natural network nothing officer opinion outside package paladin pancake parking partner patient payment perfect perhaps phoenix picture plastic popular present private problem process produce product program project promise protect provide pudding pumpkin purpose quality quarter quickly rainbow reading realize receive reflect regular release replace require respect respond running science serious service several shampoo shatter shelter silence similar skating someone special squeeze stadium station strange stretch student subject succeed success suggest support teacher tempest theater thought through thunder tonight tourist traffic trouble turning uniform usually variety various vehicle version village waiting walking warning warrior weather weekend welcome western whether whisper winning without working workout writing younger absolute academic accident accurate activity actually addition advanced airplane alphabet although analysis announce anything approach argument audience backpack barbecue baseball basement bathroom behavior birthday broccoli building business calendar campaign campfire campsite capacity catacomb category cemetery champion children cleaning clothing colorful complete computer consider continue creation creative cucumber customer daughter daylight decision delivery describe designer director discover distance district election electric elephant elevator employee engineer enormous everyone evidence exercise expected familiar favorite festival finished football fountain function homework hospital increase industry interest internet keyboard language learning lemonade location magazine maintain material medicine midnight military mountain movement national notebook occasion official ordinary organize original painting personal pharmacy physical position positive possible practice pressure probably progress property question reaction remember research resource response sandwich sapphire schedule security sentence sentinel separate shopping shoulder solution sorcerer standard strategy strength suddenly sunshine surprise swimming together tomorrow training twilight umbrella vacation whatever yourself accompany according advantage adventure afternoon agreement alchemist ambitious ambulance apartment assistant astronaut attention automatic available beautiful beginning blueberry bookstore breakfast breathing brilliant butterfly cafeteria candidate carefully celebrate challenge character childhood chocolate classroom community condition confident dangerous delicious departure different difficult direction discovery education effective emergency encourage equipment essential excellent expensive financial following furniture gardening geography graveyard hamburger happiness important interview knowledge landscape lightning listening marketing memorable moonlight necessary newspaper nightmare operation paragraph parchment passenger president recognize recommend situation something sometimes spaghetti staircase statement telephone tradition vegetable volunteer waterfall wonderful yesterday absolutely acceptable acceptance accessible accidental additional adjustment appearance appreciate assignment assistance atmosphere attractive background basketball bloodstone calculator collection comparison completely conference confidence connection contribute convenient correction creativity department dictionary difference discussion electronic employment especially everything excitement experience experiment expression facilities flashlight foundation frequently friendship generation government graduation headphones impossible instrument investment invitation leadership management membership microphone particular permission photograph playground population production protection regulation restaurant scientific separately skateboard strawberry successful suggestion technology television understand unexpected university vegetables watermelon wheelchair wilderness achievement advertising alternative application appointment appropriate arrangement backpacking calculation celebration combination comfortable communicate competition countryside demonstrate description destination development documentary effectively electricity enchantment environment examination experiences explanation exploration fascination frustration grandmother imagination immediately improvement incantation independent information ingredients inspiration instruction instruments intelligent interesting maintenance mathematics measurement opportunity performance personality photography preparation replacement reservation scholarship temperature traditional accidentally acquaintance agricultural announcement architecture arrangements availability breathtaking cancellation championship cheeseburger civilization construction contribution conversation disadvantage disagreement disappointed distribution encyclopedia entertaining enthusiastic experimental independence instructions intelligence introduction lighthearted neighborhood observations occasionally organization photographer presentation professional refrigerator registration relationship satisfaction surroundings volunteering'.split(' ')
+const ranges=[[3,4],[3,6],[5,8],[7,12]]
+const wordPools=ranges.map(([min,max])=>words.filter(w=>w.length>=min&&w.length<=max))
+const gameNames=['EASY','NORMAL','HARD','NIGHTMARE'],typingNames=['EASY','NORMAL','HARD','EXPERT']
+let gameChoice=1,typingChoice=1
+function difficulty(){return gameChoice}
+function typingLevel(){return typingChoice}
+function healthScale(id){return [.8,1,1.25,1.5][difficulty()]}
+function typingBonus(){return [.9,1,1.25,1.5][typingLevel()]}
+function pickAttackWord(e,second=''){
+ const pool=wordPools[typingLevel()],recent=perks.recent
+ const reserved=!second&&enemies.some(m=>m.id===TREE||m.id===WARDEN)?'bts':''
+ const used=new Set(enemies.map(m=>m.word[0]))
+ const visible=new Set(enemies.flatMap(m=>m.word.split(' ')))
+ const prior=e.word.split(' ')
+ const valid=w=>w!==second&&!visible.has(w)&&!prior.includes(w)&&!recent.includes(w)&&!reserved.includes(w[0])
+ let chosen=''
+ for(let j=0;j<24;j++){
+  const w=pick(pool)
+  if(!valid(w))continue
+  chosen=w
+  if(second||!used.has(w[0]))break
+ }
+ if(!chosen)chosen=pick(pool.filter(valid))
+ recent.push(chosen)
+ if(recent.length>80)recent.shift()
+ return chosen
+}
 const lanes=[104,146,188,230],priority=['closest','most hp','attack']
 let enemies,mode,wave,hp,combo,kills,left,timer,time,target,input,fx,aim=0,power,ice,chain,damageFlash,clock=0,ac,mute=false
 let totalDamage,letters,errorUntil,showStats=false,showBar=true,ctrlTap=false,fullHint=0
@@ -1027,9 +1055,10 @@ function announce(s){callout=s;calloutEnd=clock+1.35}
 function shielded(e){return e.id===WARDEN&&!!e.phrase}
 function pick(pool){return pool[rand(pool.length)]}
 function word(e,short=false){
+ if(!short)return pickAttackWord(e)
  const reserved=enemies.some(m=>m.id===TREE||m.id===WARDEN)?'bts':''
  const used=enemies.map(m=>m.word[0])
- const pool=(short?shots:words).filter(w=>w!==e.word.split(' ')[0]&&!reserved.includes(w[0]))
+ const pool=shots.filter(w=>w!==e.word.split(' ')[0]&&!reserved.includes(w[0]))
  return pick(pool.filter(w=>!used.includes(w[0])))||pick(pool.filter(w=>!enemies.some(m=>m.word===w)))||pick(pool)
 }
 function setPhrase(e,phrase){
@@ -1040,8 +1069,7 @@ function newPrompt(e,fixed=''){
  e.pair=hero===SCRIBE&&!e.phrase&&e.id!==ARROW&&(e.id!==BELL||e.stun>0)
  const quick=e.pair&&e.id===BELL
  const first=fixed||word(e,e.id===ARROW||quick)
- const pool=quick?shots:words
- e.word=e.pair?first+' '+pick(pool.filter(w=>w!==first&&w.length<=5)):first
+ e.word=e.pair?first+' '+(quick?pick(shots.filter(w=>w!==first)):pickAttackWord(e,first)):first
 }
 function trick(e){
  const next=phrases.filter(p=>p!==e.word)
@@ -1054,6 +1082,7 @@ function spawn(lane,id,w){
  const speed=[0,8,13,7,5,0,5,6,4,0,104][id]+([ARCHER,TREE,ARROW].includes(id)?0:wave*.6)
  const e={x:spawnPosition(lane,id),y:lanes[lane],id,max,h:max,atk:[0,5,3,7,12,0,9,9,14,0,12][id]+Math.floor((wave-1)/4),speed,
   word:w||'',cd:1,slow:0,freeze:0,hit:0,age:0,stun:0,beats:0}
+ if(id!==ARROW){e.max=e.h=Math.round(e.max*healthScale(id));e.speed*=[.85,1,1.1,1.2][difficulty()]}
  if(id===WARDEN){setPhrase(e,'break the seal');e.cool=1}
  if(id===FOOL)trick(e)
  if(id===ARCHER)e.cool=3
@@ -1102,7 +1131,7 @@ function summon(id){
 function hurt(n,source){
  if(devGod||hp<=0)return
  resetExecutioner()
- const damage=defenseDamage(Math.round(n*1.75))
+ const damage=defenseDamage(Math.round(n*[.75,1,1.2,1.5][difficulty()]*1.75))
  const absorbed=Math.min(damage,shieldPoints())
  const ironUsed=Math.min(perks.iron,absorbed)
  perks.iron-=ironUsed
@@ -1204,11 +1233,11 @@ function begin(onlyBoss=false){
  chant=roots=rootFlash=null;calloutEnd=0
  perks.saved=false;perks.echo=null
  if(onlyBoss){left=0;startBoss();return}
- spawn(0,2,wave===1?'fang':null);spawn(1,1,wave===1?'hollow':null)
- spawn(2,3,wave===1?'bone':null);spawn(3,1,wave===1?'mist':null)
+ spawn(0,2);spawn(1,1)
+ spawn(2,3);spawn(3,1)
 }
 function reset(){
- barrier=0;perks={shield:0,iron:0,guardWords:0,wait:0,casts:0,saved:false,reserve:0,echo:null,killStr:0,misses:0,statOffers:[]}
+ barrier=0;perks={recent:[],shield:0,iron:0,guardWords:0,wait:0,casts:0,saved:false,reserve:0,echo:null,killStr:0,misses:0,statOffers:[]}
  slots=[];burst=pact=execute=healBank=incantation=chantReady=0;practice=false;wave=1;spent=[];[maxHp,defense,power,crit]=designs[hero].v;hp=maxHp;bonus=combined=arcCarry=spellCarry=0;combo=kills=ice=chain=totalDamage=letters=time=damageFlash=0;fx=[];begin();mode='ready'}
 reset();mode='camp'
 function clearLock(){target=null;input='';errorUntil=0}
@@ -1217,6 +1246,7 @@ function beam(e){
 }
 function hit(e,n,critical=false,reflected=false){
  if(shielded(e)||!enemies.includes(e))return
+ if(!reflected)n=Math.round(n*typingBonus())
  if(hero===WARLOCK&&hp*2<maxHp&&!reflected)n=Math.round(n*1.15)
  const finish=e.id<WARDEN?threshold(execute):0
  if(finish&&e.h-n<=e.max*finish){
@@ -1307,12 +1337,29 @@ function cast(){
 function rank(a,b){return [a.x-b.x,b.h-a.h,b.atk-a.atk][aim]}
 let pausedFrom='ready',returnPractice=null,settingRow=0
 let campPage='main',campRow=0,campRun=null,waveAtCamp=1
+let partyMenu=null
+function openPartyMenu(){
+ if(partyMenu)return
+ const frame=partyMenu=document.createElement('iframe')
+ frame.id='party-menu';frame.title='Multiplayer'
+ frame.allowFullscreen=true
+ frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#080711;z-index:100'
+ frame.src=location.protocol==='file:'?'Multiplayer.html':'/multiplayer'
+ frame.onload=()=>frame.contentWindow?.focus()
+ document.body.append(frame)
+ frame.focus()
+ if(location.hash!=='#multiplayer')location.hash='multiplayer'
+}
+function closePartyMenu(){
+ if(!partyMenu)return
+ partyMenu.remove();partyMenu=null;window.focus()
+}
 function campChoices(){
  if(campPage==='guide')return ['Back']
  if(campPage==='confirm')return ['Keep Run','Start Over']
  if(campPage==='options')return ['Sound','HUD Controls','Fullscreen','Back']
  if(campPage==='boss')return [...fights.map(f=>f[0]),'Back']
- return [campRun?'Continue':'Start Run','Boss Practice','How to Play','Settings',...(campRun?['New Run']:[])]
+ return [campRun?'Continue':'Single Player','Multiplayer','Boss Practice','How to Play','Settings',...(campRun?['New Run']:[])]
 }
 function campList(page,row=0){
  campPage=page;campRow=row
@@ -1330,9 +1377,14 @@ function backToCamp(){
  reset();mode='camp';campList('main')
 }
 function campTop(){return campPage==='guide'?248:campPage==='boss'?101:campPage==='confirm'?152:114}
-function campSpacing(){return campPage==='boss'?27:32}
+function campSpacing(){return campPage==='boss'?27:campPage==='main'&&campRun?29:32}
 function campInput(k){
  if(campPage==='heroes'){
+  if(k==='g'||k==='t'){
+   if(k==='g')gameChoice=(gameChoice+1)%4
+   else typingChoice=(typingChoice+1)%4
+   tone(450,.06);return
+  }
   if(k==='escape'||k==='backspace'){campList('main');return}
   if(k==='enter'||k===' '){
    campRun=null;campList('main');reset();mode='play';tone(630,.075);return
@@ -1350,7 +1402,7 @@ function campInput(k){
  const choices=campChoices(),last=choices.length-1
  if(k==='escape'||k==='backspace'){
   if(campPage==='main')campList('options')
-  else campList('main',({boss:1,guide:2,options:3,confirm:4})[campPage])
+  else campList('main',({boss:2,guide:3,options:4,confirm:5})[campPage])
   return
  }
  if(k==='arrowup'||k==='arrowdown'){
@@ -1364,22 +1416,24 @@ function campInput(k){
   if(campRow===0){
    if(campRun){const restore=campRun;campRun=null;restore()}
    else campList('heroes')
-  }else campList(['','boss','guide','options','confirm'][campRow])
+  }else if(campRow===1)openPartyMenu()
+  else campList(['','','boss','guide','options','confirm'][campRow])
  }else if(campPage==='options'){
   if(campRow===0)setSound()
   if(campRow===1)showBar=!showBar
   if(campRow===2)toggleFull()
-  if(campRow===3)campList('main',3)
+  if(campRow===3)campList('main',4)
  }else if(campPage==='boss'){
-  if(campRow===last){campList('main',1);return}
+  if(campRow===last){campList('main',2);return}
   pausedFrom='camp';returnPractice=saveRun();returnPractice.camp=true;rehearse(campRow+1)
  }else if(campPage==='confirm'&&campRow===1){
   campList('heroes')
- }else campList('main',campPage==='guide'?2:0)
+ }else campList('main',campPage==='guide'?3:0)
 }
 function campHit(x,y){
  if(y>=291&&y<=319&&x>=465&&x<=561)return 'f2'
  if(campPage==='heroes'){
+  if(x>=425&&x<560&&y>=14&&y<68)return y<40?'g':'t'
   if(y>=41&&y<=89&&x>=22&&x<247)return String(1+Math.floor((x-22)/45))
   if(y>=290&&x<100)return 'escape'
   if(y>=290&&x>=260&&x<430)return 'enter'
@@ -1525,8 +1579,8 @@ const lab=document.querySelector('#lab'),setup=document.querySelector('#setup')
 const fields=setup.elements
 function saveRun(){
  // reset() replaces all mutable game arrays. Keep the originals and target references intact.
- const state=[seed,enemies,mode,wave,hp,combo,kills,left,timer,time,target,input,fx,aim,power,ice,chain,damageFlash,clock,totalDamage,letters,errorUntil,maxHp,defense,crit,bonus,spent,bossDue,options,combined,arcCarry,spellCarry,burst,pact,execute,healBank,slots,incantation,chant,chantReady,menuSelection,menuMessage,noticeEnd,practice,roots,rootFlash,callout,calloutEnd,pausedFrom,returnPractice,settingRow,barrier,perks,hero]
- return ()=>{[seed,enemies,mode,wave,hp,combo,kills,left,timer,time,target,input,fx,aim,power,ice,chain,damageFlash,clock,totalDamage,letters,errorUntil,maxHp,defense,crit,bonus,spent,bossDue,options,combined,arcCarry,spellCarry,burst,pact,execute,healBank,slots,incantation,chant,chantReady,menuSelection,menuMessage,noticeEnd,practice,roots,rootFlash,callout,calloutEnd,pausedFrom,returnPractice,settingRow,barrier,perks,hero]=state}
+ const state=[seed,enemies,mode,wave,hp,combo,kills,left,timer,time,target,input,fx,aim,power,ice,chain,damageFlash,clock,totalDamage,letters,errorUntil,maxHp,defense,crit,bonus,spent,bossDue,options,combined,arcCarry,spellCarry,burst,pact,execute,healBank,slots,incantation,chant,chantReady,menuSelection,menuMessage,noticeEnd,practice,roots,rootFlash,callout,calloutEnd,pausedFrom,returnPractice,settingRow,barrier,perks,hero,gameChoice,typingChoice]
+ return ()=>{[seed,enemies,mode,wave,hp,combo,kills,left,timer,time,target,input,fx,aim,power,ice,chain,damageFlash,clock,totalDamage,letters,errorUntil,maxHp,defense,crit,bonus,spent,bossDue,options,combined,arcCarry,spellCarry,burst,pact,execute,healBank,slots,incantation,chant,chantReady,menuSelection,menuMessage,noticeEnd,practice,roots,rootFlash,callout,calloutEnd,pausedFrom,returnPractice,settingRow,barrier,perks,hero,gameChoice,typingChoice]=state}
 }
 function openDev(){
  if(lab.open){lab.close();return}
@@ -1629,6 +1683,7 @@ if(fields){
  }
 }
 onkeydown=e=>{
+ if(partyMenu)return
  if(e.key==='F6'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)openDev();return}
  if(lab.open)return
  let k=e.key.toLowerCase()
@@ -1914,7 +1969,24 @@ function lanePrompts(r){
   }
  }
 }
+function stackedPrompt(w){
+ return w.length>15&&w.includes(' ')
+}
+function promptWidth(w){
+ return (stackedPrompt(w)?Math.max(...w.split(' ').map(s=>s.length)):w.length)*6+6
+}
 function drawPrompt(e,word,cx,y,c){
+ if(stackedPrompt(word)){
+  const [a,b]=word.split(' ')
+  const n=target===e?input.length:0
+  for(const [part,dy,i] of [[a,-5,0],[b,4,a.length+1]]){
+   const x=Math.round(cx)-part.length*3
+   txt(part,x,y+dy,paper)
+   if(n>i)txt(part.slice(0,n-i),x,y+dy,c)
+   if(n===a.length&&!i)box(x+6*a.length,y+dy+6,2,1,gold)
+  }
+  return
+ }
  const start=Math.round(cx)-word.length*3
  txt(word,start,y,paper)
  if(target!==e)return
@@ -1926,7 +1998,7 @@ function promptCenters(){
  const centers=new Map()
  for(const y of lanes){
   const lane=enemies.filter(e=>e.y===y).sort((a,b)=>a.x-b.x)
-  const half=lane.map(e=>e.word.length*3+4)
+  const half=lane.map(e=>promptWidth(e.word)/2+1)
   let right=479
   for(let i=lane.length-1;i>=0;i--){
    const e=lane[i],x=Math.min(Math.round(e.x),right-half[i])
@@ -2427,6 +2499,7 @@ function campLogo(){
 function campIcon(n,x,y,c){
  const icons=[
  ['000000011','000000111','000001110','000011100','010111000','001110000','001110000','010001000','100000000'],
+ ['011000110','111101111','111101111','011000110','000000000','011000110','111101111','111101111','111101111'],
  ['001111100','011111110','111111111','100010001','100010001','011101110','001111100','001010100','001010100'],
  ['000000000','111101111','100111001','100010001','100010001','100010001','100010001','111111111','000010000'],
  ['000111000','010111010','111111111','011000110','111000111','011000110','111111111','010111010','000111000'],
@@ -2440,6 +2513,18 @@ function characterMenu(){
 
    const h=designs[who]
   menuTxt('CHARACTERS',25,19,gold,false,2)
+  ;[gameNames[gameChoice],typingNames[typingChoice]].forEach((value,i)=>{
+   const y=15+i*26
+   smallFrame(425,y,134,23,'#75608a')
+   box(430,y+5,13,13,'#46304b')
+   menuTxt(i?'T':'G',437,y+8,gold,true)
+   menuTxt(i?'TYPING':'GAME',447,y+8,paper)
+   menuTxt(value,517,y+8,aqua,true)
+   menuTxt('>',550,y+8,gold,true)
+  })
+  const [min,max]=ranges[typingChoice]
+  box(425,67,134,14,'#0b0919c9')
+  menuTxt(min+'-'+max+' LETTERS   '+Math.round(typingBonus()*100)+'% DMG',492,71,paper,true)
   menuTxt((who+1)+' / 5',210,23,'#c1b7d7')
   designs.forEach((hero,i)=>{
    const x=25+i*45
@@ -2586,7 +2671,7 @@ function draw(){
  let {x,y,id,word:w}=e,sel=e===target,color=sel?(missed?red:aqua):paper
  const r=id>=4?11:9
  if(id===BELL&&!e.stun)w='BELL'
- let width=w.length*6+6
+ let width=promptWidth(w),tall=stackedPrompt(w)
  let label=y+(id===TREE?2:id===ARROW?9:id>=4?0:id===2?7:4)
  if(shielded(e)){
   for(let j=0;j<32;j++){
@@ -2595,12 +2680,12 @@ function draw(){
   }
  }
  const cx=centers.get(e)??x
- box(cx-width/2,label-42,width,12,sel?color:id===ARROW?red:id>=WARDEN?gold:ink)
- box(cx-width/2+1,label-41,width-2,10,ink)
+ box(cx-width/2,label-42-(tall?5:0),width,tall?21:12,sel?color:id===ARROW?red:id>=WARDEN?gold:ink)
+ box(cx-width/2+1,label-41-(tall?5:0),width-2,tall?19:10,ink)
  drawPrompt(e,w,cx,label-40,color)
  if(sel){
  for(let sign of [-1,1]){box(x+sign*(r+5),y-20,2,10,color);box(x+sign*(r+3),y-17,2,4,color)}}
- box(x-13,label-30,26,3,ink);box(x-12,label-29,Math.ceil(24*e.h/e.max),1,e.slow>0?aqua:red)
+ if(tall)label+=4;box(x-13,label-30,26,3,ink);box(x-12,label-29,Math.ceil(24*e.h/e.max),1,e.slow>0?aqua:red)
  }
  if(roots)lanePrompts(roots)
  if(damageFlash>0){box(0,0,480,3,red);box(0,267,480,3,red)}
@@ -2660,9 +2745,20 @@ function draw(){
  if(fullHint>performance.now())txt('TRY F11 IN YOUR BROWSER',288,309,gold,true)
  else if(mode==='play'&&missed)txt('MISS  TYPE AGAIN',288,309,red,true)
 }
+if(typeof window.addEventListener==='function'&&self===top){
+ const syncMenu=()=>location.hash==='#multiplayer'?openPartyMenu():closePartyMenu()
+ window.addEventListener('hashchange',syncMenu)
+ window.addEventListener('message',e=>{
+  if(partyMenu&&e.source===partyMenu.contentWindow&&e.data==='magic:camp'){
+   history.replaceState(null,'',location.href.split('#')[0])
+   closePartyMenu()
+  }
+ })
+ syncMenu()
+}
 let last=0
 function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now
- if(lab.open){requestAnimationFrame(loop);return}
+ if(partyMenu||lab.open){requestAnimationFrame(loop);return}
  if(mode==='play')step(dt)
  if(mode==='ready'||mode==='play')clock+=dt
  draw();requestAnimationFrame(loop)}
