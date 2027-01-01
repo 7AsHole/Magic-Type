@@ -31,7 +31,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 #lab #runTest{grid-column:3}
 #summary,#destination{color:#61ffdf}
 #labMsg{color:#ccc1dd;line-height:1.3}
-</style>
+main{container-type:inline-size}
+#levels{position:absolute;left:13%;width:74%;top:75.7%;display:flex;justify-content:space-between;font: bold 1.3cqw monospace;color:#ffe7bb}
+#levels[hidden]{display:none}
+#levels.camp{top:41%;left:49%;width:37%;padding:1.4cqw;background:#18152bf5;border:.28cqw solid #ffcb62;flex-direction:column;gap:1.7cqw}
+#levels label{width:48%;display:flex;gap:1cqw;align-items:center}
+#levels.camp label{width:100%}
+#levels input{appearance:none;flex:1;min-width:0;height:1.1cqw;background:#443554;cursor:pointer}
+#levels input::-webkit-slider-thumb{appearance:none;width:1.3cqw;height:1.7cqw;background:#ffcf65;border:.18cqw solid #141125}
+#levels output{width:4ch;text-align:right;color:#6ee6d1}</style>
 <main aria-label="Magic Type. Arrows to navigate. Enter to select. Type enemy words to cast. Escape pauses.">
 <canvas width="480" height="270"></canvas>
 <canvas id="hud" width="576" height="324"></canvas><canvas id="menuType" width="672" height="378" style="pointer-events:none"></canvas>
@@ -59,7 +67,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 <footer><button type="button" id="baseBuild">Defaults</button><button type="button" id="returnGame">Return to run</button><button id="runTest">Start test</button></footer>
 </form>
 </dialog>
-</main>
+<div hidden id="levels"><label>MUSIC<input id="music" type="range" min="0" max="100"><output></output></label><label>SFX<input id="effects" type="range" min="0" max="100"><output></output></label></div></main>
 <script>
 const world=document.querySelector('canvas').getContext('2d')
 const hud=document.querySelector('#hud').getContext('2d')
@@ -745,38 +753,108 @@ const relicSounds=[
  [['sine',1180,604,0,.26,.052],['triangle',1780,908,.018,.22,.027],['sine',240,103,0,.16,.075]]
 ]
 const audioCache=new Map(),lastCue=new Map(),activeCues=new Set()
-// One player across the camp and its nested lobby and battle frames.
+// One mixer across the camp, lobby and battle frames.
+function savedLevel(name,fallback){
+ try{const v=localStorage.getItem('magic-'+name);if(v!==null&&Number.isFinite(+v))return Math.max(0,Math.min(100,+v))}catch{}
+ return fallback
+}
+let musicLevel=savedLevel('music',35),effectLevel=savedLevel('effects',75),lastScene=''
+function sendMix(data){
+ if(!window.Audio)return
+ if(self===top)window.updateMix(data)
+ else top.postMessage({magicMix:data},'*')
+}
 function musicSetting(off){
- if(typeof window==='undefined'||!window.Audio)return
  try{localStorage.setItem('magic-sound',off?'off':'on')}catch{}
- if(self===top)window.campMusic?.(off)
- else top.postMessage({magicSound:off},'*')
+ sendMix({off})
+}
+function musicScene(scene){
+ if(lastScene===scene)return
+ lastScene=scene;sendMix({scene})
 }
 if(typeof window!=='undefined'&&window.Audio&&self===top){
- const track=new Audio('camp.ogg')
- track.loop=true;track.volume=.22
- let off=false,pending=false
+ const tracks=['camp','battle','boss'].map(name=>{
+  const a=new Audio()
+  a.loop=true;a.volume=0;a.preload='none';a.src=name+'.ogg';return a
+ })
+ let off=false,current=0,started=false,fade=0
  try{off=localStorage.getItem('magic-sound')==='off'}catch{}
- const resume=()=>{
-  if(off||pending||document.hidden||!track.paused)return
-  pending=true
-  track.play().catch(()=>{}).finally(()=>pending=false)
+ function refresh(){
+  cancelAnimationFrame(fade)
+  if(!started||off||document.hidden||!musicLevel){
+   tracks.forEach(a=>{a.pause();a.volume=0});return
+  }
+  const next=tracks[current]
+  const previous=tracks.find(a=>a!==next&&!a.paused&&a.volume>0)
+  if(next.paused){
+   if(current&&previous&&previous!==tracks[0])next.currentTime=previous.currentTime
+   next.play().catch(()=>{})
+  }
+  const start=performance.now(),levels=tracks.map(a=>a.volume)
+  const target=musicLevel/100*[.62,.57,.78][current]
+  function tick(now){
+   const f=Math.min(1,Math.max(0,(now-start)/520))
+   tracks.forEach((a,i)=>{
+    a.volume=levels[i]*(1-f)+(i===current?target*f:0)
+    if(f===1&&i!==current)a.pause()
+   })
+   if(f<1)fade=requestAnimationFrame(tick)
+  }
+  fade=requestAnimationFrame(tick)
  }
- window.campMusic=value=>{
-  off=value
-  if(typeof mute==='boolean')mute=off
-  if(off)track.pause();else resume()
+ window.updateMix=data=>{
+  if(typeof data.off==='boolean'){
+   off=data.off
+   if(typeof mute==='boolean')mute=off
+  }
+  if(Number.isFinite(data.level))musicLevel=Math.max(0,Math.min(100,data.level))
+  if(Number.isFinite(data.effects))effectLevel=data.effects
+  if(['camp','battle','boss'].includes(data.scene))current=['camp','battle','boss'].indexOf(data.scene)
+  refresh()
  }
  window.addEventListener('message',e=>{
-  if(e.origin===location.origin&&typeof e.data?.magicSound==='boolean')window.campMusic(e.data.magicSound)
+  if(e.origin===location.origin&&e.data?.magicMix)window.updateMix(e.data.magicMix)
  })
- for(const event of ['keydown','pointerdown'])window.addEventListener(event,resume,true)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)track.pause();else resume()})
- window.addEventListener('pagehide',()=>track.pause())
- window.addEventListener('pageshow',resume)
+ function unlock(){
+  if(!started||tracks[current].paused){started=true;refresh()}
+ }
+ for(const event of ['keydown','pointerdown'])window.addEventListener(event,unlock,true)
+ document.addEventListener('visibilitychange',refresh)
+ window.addEventListener('pagehide',()=>tracks.forEach(a=>a.pause()))
+ window.addEventListener('pageshow',refresh)
 }
-
 try{mute=localStorage.getItem('magic-sound')==='off'}catch{}
+let effectsBus
+function outputBus(){
+ if(!effectsBus){effectsBus=ac.createGain();effectsBus.connect(ac.destination)}
+ effectsBus.gain.value=effectLevel/100
+ return effectsBus
+}
+function updateMixer(){
+ if(typeof document.getElementById!=='function')return
+ const box=document.getElementById('levels')
+ const options=mode==='camp'&&campPage==='options'
+ box.hidden=!options&&mode!=='pause'
+ if(box.hidden)return
+ box.className=options?'camp':''
+ for(const slider of box.querySelectorAll('input')){
+  const value=slider.id==='music'?musicLevel:effectLevel
+  if(+slider.value!==value)slider.value=value
+  slider.nextElementSibling.textContent=value+'%'
+  slider.oninput=()=>{
+   const n=+slider.value
+   try{localStorage.setItem('magic-'+slider.id,slider.value)}catch{}
+   if(slider.id==='music'){musicLevel=n;sendMix({level:n})}
+   else {effectLevel=n;sendMix({effects:n});if(ac)outputBus()}
+   if(n&&mute)setSound()
+  }
+ }
+}
+function combatMusic(){
+ if(['camp','over','won','victory'].includes(mode)){musicScene('camp');return}
+ if(mode==='pause'||mode==='practice')return
+ musicScene(enemies.some(e=>e.id>=WARDEN&&e.id!==ARROW)?'boss':'battle')
+}
 function enableAudio(){
  if(mute||!window.AudioContext)return
  if(!ac)ac=new AudioContext()
@@ -816,7 +894,7 @@ function playCue(id,strong=false){
  src.buffer=audioCache.get(k)
  const volume=ac.createGain()
  volume.gain.value=(id===6&&!strong ? .45 : 1)/Math.sqrt(1+activeCues.size)
- src.connect(volume);volume.connect(ac.destination)
+ src.connect(volume);volume.connect(outputBus())
  activeCues.add(src)
  src.onended=()=>{activeCues.delete(src);src.disconnect();volume.disconnect()}
  src.start()
@@ -833,7 +911,7 @@ function relicFx(id,x,y,duration,strong=false,origin=null,silent=false){
 }
 function tone(f,d=.08){
  if(!ac||mute)return
- let o=ac.createOscillator(),v=ac.createGain();o.type='triangle';o.frequency.value=f;o.connect(v);v.connect(ac.destination);v.gain.setValueAtTime(.1,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)
+ let o=ac.createOscillator(),v=ac.createGain();o.type='triangle';o.frequency.value=f;o.connect(v);v.connect(outputBus());v.gain.setValueAtTime(.1,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)
 }
 let maxHp,defense,crit,bonus,spent=[],bossDue,options
 // Existing relics keep their first three ranks. Later gains taper without a cap.
@@ -1877,6 +1955,7 @@ if(fields){
 }
 onkeydown=e=>{
  if(partyMenu)return
+ if(e.target?.type==='range'&&e.key.startsWith('Arrow'))return
  if(e.key==='F3'&&(mode==='reward'||mode==='waiting')&&!lab.open){e.preventDefault();if(!e.repeat)key('enter');return}
  if(e.key==='F6'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)openDev();return}
  if(lab.open)return
@@ -2335,7 +2414,7 @@ function settingsMenu(){
   txt(name,329,y+8)
   txt(value,499-value.length*6,y+8,aqua)
  })
- txt('ARROWS TO SELECT    ENTER TO CHOOSE    ESC TO RESUME',288,248,gold,true)
+
 }
 function practiceMenu(){
  frame(104,65,368,210)
@@ -2818,6 +2897,7 @@ function drawHealth(){
  else txt(amount,113,10,paper,true)
 }
 function draw(){
+ updateMixer()
  const home=mode==='camp'
  if(home||!menuType.canvas.hidden){
   menuType.canvas.hidden=!home
@@ -2963,7 +3043,8 @@ if(typeof window.addEventListener==='function'&&self===top){
 }
 let last=0
 function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now
- if(partyMenu||lab.open){requestAnimationFrame(loop);return}
+ if(partyMenu||lab.open){lastScene='';requestAnimationFrame(loop);return}
+ combatMusic()
  if(mode==='play'){step(dt);recordSolo()}
  if(mode==='ready'||mode==='play')clock+=dt
  draw();requestAnimationFrame(loop)}

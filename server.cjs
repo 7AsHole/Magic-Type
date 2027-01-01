@@ -38,7 +38,7 @@ function updateProfile(c,s){
 }
 
 
-const music=fs.readFileSync(path.join(__dirname,'camp.ogg'))
+const tracks=new Map(['camp.ogg','battle.ogg','boss.ogg'].map(name=>['/'+name,fs.readFileSync(path.join(__dirname,name))]))
 const clients=new Map(),rooms=new Map()
 const grace=60000
 function send(client,type,data){
@@ -240,7 +240,8 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Frame-Options','SAMEORIGIN')
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Referrer-Policy','no-referrer')
- if(req.method==='GET'&&url==='/camp.ogg'){
+ if(req.method==='GET'&&tracks.has(url)){
+  const music=tracks.get(url)
   const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'')
   const start=range?Number(range[1]):0,end=Math.min(music.length-1,Number(range?.[2]||music.length-1))
   if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+music.length});return res.end()}
