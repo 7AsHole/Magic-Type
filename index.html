@@ -57,7 +57,7 @@ main{container-type:inline-size}
 <p id="destination"></p>
 <div class="stats">
 <label>Max HP<input name="hp" required type="number" min="1" max="9999"></label>
-<label>Strength<input name="str" required type="number" min="1" max="9999"></label>
+<label>Base strength<input name="str" required type="number" min="1" max="9999"></label>
 <label>Defense<input name="def" required type="number" min="0" max="9999"></label>
 <label>Crit %<input name="crit" required type="number" min="0" max="100" step="0.5"></label>
 </div>
@@ -288,6 +288,8 @@ const seatedMage=[
 ]
 
 // Character concept art. The palette is shared by the camp pose and the combat sprite.
+function vitalityStrength(h,hp){return h.hpStrength?Math.floor(hp/10):0}
+function startingStat(h,i){return h.v[i]+(i===2?vitalityStrength(h,h.v[0]):0)+(i===3?'%':'')}
 const designs=[
  {name:'Scholar',innate:'Knowledge',v:[100,6,12,5],color:'#69eed0',
   lines:['Every 3 waves earn 1 extra','stat point.'],summary:['+1 stat point','every 3 waves.'],
@@ -351,8 +353,8 @@ const designs=[
   #ggg###ggg#
   #bbc# #bbc#
   ##### #####`},
- {name:'Warlock',innate:'Overcharge',v:[80,4,15,5],color:'#ff8651',
-  lines:['Deal 15% more damage while','below half of your max HP.'],summary:['+15% damage','below half HP.'],
+ {name:'Warlock',innate:'Blood Power',hpStrength:true,v:[130,4,2,5],color:'#ff8651',
+  lines:['Gain 1 STR per 10 max HP.','Start with 2 STR + 13 from HP.','Taking damage keeps the bonus.'],summary:['+1 STR per','10 max HP'],
   palette:['#fff08b','#ff9560','#e34336','#9a2444','#471935','#f7a33c','#892739','#ff6536','#ffce55'],
   pic:`
                         ##
@@ -758,7 +760,7 @@ function savedLevel(name,fallback){
  try{const v=localStorage.getItem('magic-'+name);if(v!==null&&Number.isFinite(+v))return Math.max(0,Math.min(100,+v))}catch{}
  return fallback
 }
-let musicLevel=savedLevel('music',35),effectLevel=savedLevel('effects',75),lastScene=''
+let musicLevel=savedLevel('music',75),effectLevel=savedLevel('effects',75),lastScene=''
 function sendMix(data){
  if(!window.Audio)return
  if(self===top)window.updateMix(data)
@@ -977,7 +979,7 @@ function strikeChant(targets,echo=false){
   hit(e,chantDamage(echo))
  }
 }
-function strength(){return power+perks.killStr}
+function strength(){return power+perks.killStr+vitalityStrength(designs[hero],maxHp)}
 function attack(){return strength()+mightDamage()}
 function resetExecutioner(){
  perks.killStr=0;perks.misses=0
@@ -1444,7 +1446,7 @@ function hit(e,n,critical=false,reflected=false){
  if(shielded(e)||!enemies.includes(e))return
  if(!reflected)n=Math.round(n*typingBonus())
  if(curse===2&&n>0&&e.id!==ARROW)n=Math.max(1,Math.round(n*.85))
- if(hero===WARLOCK&&hp*2<maxHp&&!reflected)n=Math.round(n*1.15)
+
  const finish=e.id<WARDEN?threshold(execute):0
  if(finish&&e.h-n<=e.max*finish){
   if(n<e.h)relicFx(7,e.x,e.y-13,.34,execute>=3)
@@ -2077,7 +2079,7 @@ function rewardMenu(){
  const alert=performance.now()<noticeEnd
  txt(alert?menuMessage:pts?pts+' POINT'+(pts===1?'':'S')+' LEFT   CLICK A STAT OR PRESS 1-4':'READY TO CONTINUE',288,101,alert?gold:aqua,true)
  const values=previewStats()
- values[2]+=perks.killStr
+ values[2]+=perks.killStr+vitalityStrength(designs[hero],values[0])
  const stats=[
   ['VITALITY','+10 HP',maxHp,red],
   ['DEFENSE','+1 DEF',defense,'#79afff'],
@@ -2819,7 +2821,7 @@ function characterMenu(){
   for(let i=0;i<4;i++){
    const x=26+55*i
    menuTxt(label[i],x,140,statCol[i])
-   menuTxt(h.v[i]+(i===3?'%':''),x,154,paper,false,2)
+   menuTxt(startingStat(h,i),x,154,paper,false,2)
   }
 
  box(26,181,215,1,'#78553d')
